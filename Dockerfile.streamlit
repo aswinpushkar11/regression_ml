@@ -1,0 +1,27 @@
+#Prevents slow emulation when building for different chips
+FROM --platform = $BUILDPLATFORM python:3.11-slim
+
+#Ensures logs show up instantly; prevents losing error messages on crash
+#Reduces the size of your Docker image by deleting useless cache files
+ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
+WORKDIR /app
+
+#Install uv and project dependencies (from pyproject.toml)
+COPY pyproject.toml uv.lock* ./
+RUN pip install --no-cache-dir uv \
+&& uv pip install --system .
+
+#Copy the data and files needed by the app
+COPY . .
+
+#Streamlit configure
+ENV STREAMLIT_SERVER_PORT=8501 \ 
+    STREAMLIT_SERVER_ADDRESS=0.0.0.0 \
+    STREAMLIT_SERVER_BASEURLPATH = /dashboard \
+    STREAMLIT_BROWSER_GATHERUSAGESTATS = false
+
+#Default API URL
+ENV API_URL = http://localhost:8000/predict
+
+ENTRYPOINT ['streamlit' , 'run' , 'app.py']
+CMD ['--sever.port=8501' , '--sever.address=0.0.0.0' , '--server.baseUrlPath=/dashboard']
